@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: java-app
-          image: kafka-app:latest
+          image: java-app:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
