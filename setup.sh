@@ -3,6 +3,14 @@ set -euo pipefail
 
 NAMESPACE_KAFKA=kafka
 NAMESPACE_APP=mpqa
+CLUSTER_NAME=${KIND_CLUSTER_NAME:-kafkatest}
+
+echo "=== 0. Create Kind cluster ==="
+if ! kind get clusters 2>/dev/null | grep -q "^${CLUSTER_NAME}$"; then
+  kind create cluster --name "$CLUSTER_NAME" --config kind-config.yaml
+  echo "  Waiting for cluster to be ready..."
+  kubectl wait node --all --for=condition=Ready --timeout=120s
+fi
 
 echo "=== 1. Install Strimzi operator ==="
 kubectl create namespace "$NAMESPACE_KAFKA" --dry-run=client -o yaml | kubectl apply -f -
@@ -33,5 +41,4 @@ kubectl apply -f akhq/manifests.yaml -n "$NAMESPACE_KAFKA"
 kubectl apply -f akhq/ingress.yaml
 
 echo "=== Done ==="
-echo "Run: kubectl port-forward -n ingress-nginx svc/ingress-nginx-controller 8081:80"
-echo "Then open: http://akhq.kafka.local:8081/"
+echo "Open: http://akhq.kafka.local/"
