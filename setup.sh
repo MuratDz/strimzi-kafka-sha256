@@ -4,10 +4,11 @@ set -euo pipefail
 NAMESPACE_KAFKA=kafka
 NAMESPACE_APP=mpqa
 CLUSTER_NAME=${KIND_CLUSTER_NAME:-kafkatest}
+KIND_IMAGE=${KIND_IMAGE:-kindest/node-arm64:v1.30.10}
 
 echo "=== 0. Create Kind cluster ==="
 if ! kind get clusters 2>/dev/null | grep -q "^${CLUSTER_NAME}$"; then
-  kind create cluster --name "$CLUSTER_NAME" --config kind-config.yaml
+  kind create cluster --name "$CLUSTER_NAME" --image "$KIND_IMAGE" --config kind-config.yaml
   echo "  Waiting for cluster to be ready..."
   kubectl wait node --all --for=condition=Ready --timeout=120s
 fi
