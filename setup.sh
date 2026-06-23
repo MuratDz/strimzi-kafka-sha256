@@ -15,7 +15,7 @@ fi
 
 echo "=== 1. Install Strimzi operator ==="
 kubectl create namespace "$NAMESPACE_KAFKA" --dry-run=client -o yaml | kubectl apply -f -
-kubectl create -f "https://strimzi.io/install/latest?namespace=$NAMESPACE_KAFKA"
+kubectl apply -f "https://strimzi.io/install/latest?namespace=$NAMESPACE_KAFKA"
 
 echo "=== 2. Install ingress-nginx for Kind ==="
 kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml
@@ -34,6 +34,7 @@ echo "=== 6. Wait for Kafka to be ready ==="
 kubectl wait kafka/mpqa -n "$NAMESPACE_KAFKA" --for=condition=Ready --timeout=300s
 
 echo "=== 7. Create SCRAM user ==="
+kubectl delete job/kafka-scram-user-setup -n "$NAMESPACE_APP" --ignore-not-found=true
 kubectl apply -f java-app/kafka-user-setup.yaml
 kubectl wait job/kafka-scram-user-setup -n "$NAMESPACE_APP" --for=condition=Complete --timeout=60s
 
