@@ -1,54 +1,94 @@
-apiVersion: kafka.strimzi.io/v1
-kind: Kafka
+---
+apiVersion: v1
+kind: Namespace
 metadata:
-  name: my-kafka
-  namespace: strimzi
-  annotations:
-    strimzi.io/kraft: enabled
-spec:
-  kafka:
-    version: 4.2.0
-    image: quay.io/strimzi/kafka:1.0.0-kafka-4.2.0
-    listeners:
-      - name: plain
-        port: 9092
-        type: internal
-        tls: false
-      - name: tls
-        port: 9093
-        type: internal
-        tls: true
-    config:
-      offsets.topic.replication.factor: 1
-      transaction.state.log.replication.factor: 1
-      transaction.state.log.min.isr: 1
-      default.replication.factor: 1
-      min.insync.replicas: 1
-    readinessProbe:
-      initialDelaySeconds: 15
-      timeoutSeconds: 5
-    livenessProbe:
-      initialDelaySeconds: 15
-      timeoutSeconds: 5
+  name: kafka
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kafka-jaas
+  namespace: kafka
+data:
+  kafka_server_jaas.conf: |
+    scram256-9093.KafkaServer {
+        org.apache.kafka.common.security.scram.ScramLoginModule required;
+    };
 ---
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaNodePool
 metadata:
-  name: kraft-pool
-  namespace: strimzi
+  name: dual
+  namespace: kafka
   labels:
-    strimzi.io/cluster: my-kafka
+    strimzi.io/cluster: mpqa
 spec:
   replicas: 1
   roles:
     - controller
     - broker
   storage:
-    type: ephemeral
+    type: jbod
+    volumes:
+      - id: 0
+        type: ephemeral
+        kraftMetadata: shared
   resources:
     requests:
       memory: 1Gi
-      cpu: 500m
+      cpu: "500m"
     limits:
       memory: 2Gi
-      cpu: 1
+      cpu: "1"
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: mpqa
+  namespace: kafka
+spec:
+  kafka:
+    version: 4.2.0
+    metadataVersion: 4.2-IV1
+
+    listeners:
+      # Временный admin/test listener без auth.
+      # Нужен только чтобы вручную создать SCRAM-SHA-256 пользователя.
+      - name: plain
+        port: 9092
+        type: internal
+        tls: false
+      # Listener, который тестируем:
+      # security.protocol=SASL_PLAINTEXT
+      # sasl.mechanism=SCRAM-SHA-256
+      - name: scram256
+        port: 9093
+        type: internal
+        tls: false
+        authentication:
+          type: custom
+          sasl: true
+          listenerConfig:
+            sasl.enabled.mechanisms: SCRAM-SHA-256
+
+    template:
+      pod:
+        volumes:
+          - name: jaas-config
+            configMap:
+              name: kafka-jaas
+      kafkaContainer:
+        volumeMounts:
+          - name: jaas-config
+            mountPath: /mnt/jaas
+            readOnly: true
+        env:
+          - name: KAFKA_OPTS
+            value: -Djava.security.auth.login.config=/mnt/jaas/kafka_server_jaas.conf
+    config:
+      offsets.topic.replication.factor: 1
+      transaction.state.log.replication.factor: 1
+      transaction.state.log.min.isr: 1
+      default.replication.factor: 1
+      min.insync.replicas: 1
+      auto.create.topics.enable: "false"

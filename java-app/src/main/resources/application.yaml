@@ -1,21 +1,11 @@
 spring:
-  cloud:
-    stream:
-      kafka:
-        binder:
-          brokers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9093}
-          replication-factor: 1
-          configuration:
-            sasl:
-              mechanism: SCRAM-SHA-256
-            security:
-              protocol: SASL_PLAINTEXT
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9093}
     properties:
-      sasl:
-        jaas:
-          config: ${KAFKA_JAAS_CONFIG}
+      sasl.jaas.config: |
+        org.apache.kafka.common.security.scram.ScramLoginModule required serviceName="kafka" username="${KAFKA_USERNAME}" password="${KAFKA_PASSWORD}";
+      sasl.mechanism: SCRAM-SHA-256
+      security.protocol: SASL_PLAINTEXT
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
