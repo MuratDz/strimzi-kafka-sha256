@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-app
+  namespace: strimzi
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-app
+  template:
+    metadata:
+      labels:
+        app: kafka-app
+    spec:
+      containers:
+        - name: kafka-app
+          image: kafka-app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: my-kafka-kafka-bootstrap.strimzi.svc.cluster.local:9092
+            - name: KAFKA_TOPIC
+              value: my-topic
+            - name: KAFKA_CONSUMER_GROUP
+              value: my-group
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-app
+  namespace: strimzi
+spec:
+  type: ClusterIP
+  ports:
+    - port: 8080
+      targetPort: 8080
+  selector:
+    app: kafka-app

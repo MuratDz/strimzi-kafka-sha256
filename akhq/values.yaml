@@ -1,0 +1,10 @@
+configuration:
+  akhq:
+    connections:
+      my-kafka-cluster:
+        properties:
+          bootstrap:
+            servers: my-kafka-kafka-bootstrap.strimzi.svc.cluster.local:9092
+    server:
+      access-log:
+        enabled: true

@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kafka-scram-credentials
+  namespace: strimzi
+type: Opaque
+stringData:
+  password: changeit
+  sasl.jaas.config: org.apache.kafka.common.security.scram.ScramLoginModule required username="kafka-app-user" password="changeit";
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kafka-scram-user-setup
+  namespace: strimzi
+spec:
+  template:
+    spec:
+      containers:
+        - name: setup
+          image: quay.io/strimzi/kafka:1.0.0-kafka-4.2.0
+          command:
+            - /bin/bash
+            - -c
+            - |
+              /opt/kafka/bin/kafka-configs.sh --bootstrap-server my-kafka-kafka-bootstrap.strimzi.svc.cluster.local:9092 \
+                --alter --add-config "SCRAM-SHA-256=[password=${KAFKA_PASSWORD}]" \
+                --entity-type users --entity-name kafka-app-user
+          env:
+            - name: KAFKA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kafka-scram-credentials
+                  key: password
+      restartPolicy: Never
+  backoffLimit: 3
