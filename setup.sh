@@ -25,7 +25,7 @@ kubectl apply -f kafka.yaml
 
 echo "=== 4. Build and load java-app image ==="
 docker build -t java-app:latest java-app/
-kind load docker-image java-app:latest
+kind load docker-image --name "$CLUSTER_NAME" java-app:latest
 
 echo "=== 5. Deploy java-app ==="
 kubectl apply -f java-app/deployment.yaml
